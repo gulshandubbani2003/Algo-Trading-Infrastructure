@@ -1,0 +1,16 @@
+{
+  "name": "client-lambda-concurrency-controller",
+  "version": "1.0.0",
+  "description": "Lambda function to manage provisioned concurrency for client-order-execution",
+  "main": "client-lambda-concurrency-controller.js",
+  "type": "module",
+  "dependencies": {
+    "@aws-sdk/client-lambda": "^3.0.0"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": ["lambda", "aws", "concurrency", "scheduler"],
+  "author": "",
+  "license": "ISC"
+}

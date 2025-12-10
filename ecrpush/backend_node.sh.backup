@@ -1,0 +1,120 @@
+#!/bin/bash
+
+# Load ecrpush/.env so values are centralized
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -f "$SCRIPT_DIR/.env" ]; then
+  set -a
+  . "$SCRIPT_DIR/.env"
+  set +a
+fi
+
+# Step 1: Read GitHub PAT Token from env
+if [ -z "${GH_PAT_TOKEN:-}" ]; then
+  echo "❌ GH_PAT_TOKEN is not set. Add it to your root .env or export it before running."
+  exit 1
+fi
+
+# Step 2: Get DATABASE_URL from env or prompt
+if [ -z "${USER_DATABASE_URL:-${DATABASE_URL:-}}" ]; then
+  read -p "Enter your DATABASE_URL: " USER_DATABASE_URL
+else
+  USER_DATABASE_URL="${USER_DATABASE_URL:-$DATABASE_URL}"
+fi
+
+# Step 3: Clone repo branch client
+if [ -d "Tusta-Backend-Node" ]; then
+  echo "Repo already exists. Removing old copy..."
+  rm -rf Tusta-Backend-Node
+fi
+
+git clone -b client https://$GH_PAT_TOKEN@github.com/hemangmonga/Tusta-Backend-Node.git
+cd Tusta-Backend-Node || exit 1
+
+# Step 4: Create/Update .env file
+cat > .env <<EOL
+
+OPENAI_API_KEY=${OPENAI_API_KEY}
+
+AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+AWS_REGION=${AWS_REGION}
+
+
+
+API_KEY=${API_KEY}
+ANGEL_USERNAME=${ANGEL_USERNAME}  
+PASSWORD=${PASSWORD}
+TOTP=${TOTP}
+
+REDIS_HOST=${REDIS_HOST}
+REDIS_PORT=${REDIS_PORT}
+REDIS_PASSWORD=${REDIS_PASSWORD}
+
+S3_BUCKET_NAME=${S3_BUCKET_NAME}
+
+
+
+KOTAK_CONSUMER_KEY=${KOTAK_CONSUMER_KEY}
+KOTAK_SECRET_KEY=${KOTAK_SECRET_KEY}
+KOTAK_MPIN=${KOTAK_MPIN}
+KOTAK_PHONE=${KOTAK_PHONE}
+KOTAK_PWD=${KOTAK_PWD}
+
+S3_USER_BUCKET_NAME=${S3_USER_BUCKET_NAME}
+
+SQS_URL=${SQS_URL}
+SQS_URL_DEV=${SQS_URL_DEV}
+SQS_BACKTEST_URL_DEV=${SQS_BACKTEST_URL_DEV}
+SQS_BACKTEST_URL=${SQS_BACKTEST_URL}
+SQS_BACKTEST_OPTIMIZE_PARAM_URL=${SQS_BACKTEST_OPTIMIZE_PARAM_URL}
+SQS_BACKTEST_OPTIMIZE_PARAM_URL_DEV=${SQS_BACKTEST_OPTIMIZE_PARAM_URL_DEV}
+SQS_AI_URL=${SQS_AI_URL}
+SQS_AI_URL_DEV=${SQS_AI_URL_DEV}
+SQS_USER_LOGS_URL_DEV=${SQS_USER_LOGS_URL_DEV}
+SQS_USER_LOGS_URL=${SQS_USER_LOGS_URL}
+
+
+
+ACCESS_TOKEN_SECRET=${ACCESS_TOKEN_SECRET}
+REFRESH_TOKEN_SECRET=${REFRESH_TOKEN_SECRET}
+
+RECAPTCHA_SECRET_KEY=${RECAPTCHA_SECRET_KEY}
+
+RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID}
+RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET}
+
+ENVIRONMENT=prod
+
+DATABASE_URL=$USER_DATABASE_URL
+
+TOKEN=${TOKEN}
+PORT=3000
+
+COOKIE_DOMAIN=${COOKIE_DOMAIN}
+EOL
+
+echo ".env file created with your DATABASE_URL ✅"
+
+
+
+unset AWS_ACCESS_KEY_ID
+unset AWS_SECRET_ACCESS_KEY
+unset AWS_SESSION_TOKEN
+unset AWS_PROFILE
+
+# Step 5: Get AWS Account ID from env or prompt
+if [ -z "${USER_AWS_ACCOUNT_ID:-}" ]; then
+  read -p "Enter your AWS_ACCOUNT_ID: " USER_AWS_ACCOUNT_ID
+  if [ -z "$USER_AWS_ACCOUNT_ID" ]; then
+    echo "❌ AWS_ACCOUNT_ID is required!"
+    exit 1
+  fi
+fi
+
+# Replace inside deploy_ecr_mac.sh with the proper format
+sed -i.bak "s|^AWS_ACCOUNT_ID=.*|AWS_ACCOUNT_ID=\${AWS_ACCOUNT_ID:-$USER_AWS_ACCOUNT_ID}|" deploy_ecr_mac.sh
+
+
+# Step 6: Run deploy_ecr_mac.sh
+chmod +x deploy_ecr_mac.sh
+./deploy_ecr_mac.sh
