@@ -8,8 +8,6 @@ The codebase is designed to be:
 - **Repeatable**: Idempotent Terraform + scripted deployment flows.
 - **Operationally focused**: Built‑in database restore, Docker lifecycle management, and automated GitHub-based rollouts.
 
-> Recommended repository name: **`algo-trading-infrastructure`**
-
 ---
 
 ## High‑Level Architecture
